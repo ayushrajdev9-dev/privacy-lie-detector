@@ -1,0 +1,1 @@
+Nobody reads 20-page Privacy Policies — so we built a lie-detector for websites and apps. Paste any URL or APK and see what their policy promises side-by-side against the trackers, fingerprinting scripts, and dark patterns running in the background. 100% offline engine + Chrome/Edge extension.

@@ -1,0 +1,17 @@
+{
+  "name": "privacy-lie-detector",
+  "version": "1.0.0",
+  "description": "Privacy Policy vs. Reality Detector — Lie-Detector for Websites & Apps",
+  "main": "server/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node tests/run-tests.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "playwright-core": "^1.52.0"
+  }
+}

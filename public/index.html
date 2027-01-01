@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Lie-Detector</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="rail">
+    <div class="rail-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 3l8 4v5c0 5.25-3.4 9.74-8 11-4.6-1.26-8-5.75-8-11V7l8-4z" />
+          <path d="M9 12l2 2 4-4" />
+        </svg>
+        <span class="brand-name">Privacy Lie-Detector</span>
+      </div>
+
+      <nav class="mode-tabs" aria-label="Audit mode">
+        <button type="button" class="mode-tab active" data-mode="web">Website URL</button>
+        <button type="button" class="mode-tab" data-mode="app">App / APK</button>
+        <button type="button" class="mode-tab" data-mode="manual">Manual Paste</button>
+      </nav>
+
+      <button id="openAiModalBtn" type="button" class="rail-btn">AI Settings</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Mode: Website URL -->
+    <section id="webPanel" class="board scanner-board">
+      <form id="scanForm" class="scan-row">
+        <label for="urlInput" class="sr-only">Website URL</label>
+        <input
+          id="urlInput"
+          type="text"
+          placeholder="Enter website URL (e.g. https://example.com) or run an instant demo"
+          autocomplete="off"
+          required
+        />
+        <button id="scanBtn" type="submit" class="btn-primary">Scan Reality</button>
+      </form>
+      <div class="demo-strip">
+        <span class="strip-label">Instant demos:</span>
+        <button type="button" class="chip chip-lie" data-demo="demo://shady-shop">Shady Shop (Caught Lying)</button>
+        <button type="button" class="chip chip-pass" data-demo="demo://honest-site">Honest Notes (Clean)</button>
+      </div>
+    </section>
+
+    <!-- Mode: App / APK -->
+    <section id="appPanel" class="board scanner-board hidden">
+      <div class="split-inputs">
+        <div class="field-group">
+          <label for="appNameInput">App Name</label>
+          <input id="appNameInput" type="text" placeholder="e.g. FitTrack Pro" />
+
+          <label for="appPathInput">Local APK or Project Folder (optional)</label>
+          <input id="appPathInput" type="text" placeholder="/path/to/app.apk or project directory" />
+
+          <label for="appManifestInput">Manifest, package.json, or SDK List</label>
+          <textarea id="appManifestInput" rows="4" placeholder="com.facebook.appevents&#10;ACCESS_FINE_LOCATION&#10;READ_CONTACTS"></textarea>
+        </div>
+        <div class="field-group">
+          <label for="appPolicyInput">App Privacy Policy Text</label>
+          <textarea id="appPolicyInput" rows="9" placeholder="Paste the app's Privacy Policy text here..."></textarea>
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button type="button" id="runAppBtn" class="btn-primary">Audit App vs. Policy</button>
+        <button type="button" id="demoAppBtn" class="btn-secondary">Load Shady Fitness App Demo</button>
+      </div>
+    </section>
+
+    <!-- Mode: Manual Paste -->
+    <section id="manualPanel" class="board scanner-board hidden">
+      <div class="split-inputs">
+        <div class="field-group">
+          <label for="manualPolicy">Privacy Policy / Terms Text</label>
+          <textarea id="manualPolicy" rows="6" placeholder="Paste Privacy Policy or Terms &amp; Conditions text..."></textarea>
+        </div>
+        <div class="field-group">
+          <label for="manualDomains">Observed Third-Party / Tracker URLs (one per line)</label>
+          <textarea id="manualDomains" rows="6" placeholder="https://connect.facebook.net/en_US/fbevents.js&#10;https://static.hotjar.com/c/hotjar.js"></textarea>
+        </div>
+      </div>
+      <div class="panel-actions">
+        <button type="button" id="runManualBtn" class="btn-primary">Analyze Manual Input</button>
+      </div>
+    </section>
+
+    <div id="loadingBanner" class="status-banner info hidden" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <span>Auditing live network requests, cookies, fingerprinting APIs, dark patterns, and Privacy Policy...</span>
+    </div>
+
+    <div id="errorBanner" class="status-banner danger hidden" role="alert"></div>
+
+    <!-- Empty / Initial Guidance -->
+    <section id="emptyState" class="board empty-board">
+      <h1>Check what a site or app actually does before clicking "I Agree"</h1>
+      <p class="muted">
+        Privacy Lie-Detector extracts explicit promises from a service's Privacy Policy and routes them side-by-side against live trackers, fingerprinting scripts, cookies, and UI dark patterns.
+      </p>
+    </section>
+
+    <!-- Results -->
+    <section id="resultsSection" class="results hidden">
+      <!-- Verdict Band -->
+      <div class="board verdict-band">
+        <div class="verdict-main">
+          <div class="verdict-badges">
+            <span id="gradeBadge" class="signal-pill">GRADE -</span>
+            <span id="liesCountPill" class="signal-pill">0 LIES CAUGHT</span>
+          </div>
+          <h1 id="verdictLabel">-</h1>
+          <p id="scannedUrlText" class="meta-line"></p>
+          <p id="policyMetaText" class="meta-line"></p>
+          <p id="scanNoteText" class="note-line hidden"></p>
+        </div>
+
+        <div class="verdict-score-block">
+          <div id="scoreValue" class="truth-score">--</div>
+          <div class="score-caption">TRUTH SCORE / 100</div>
+          <div class="telemetry-mini">
+            <span><strong id="statThirdParty">0</strong> 3rd-party domains</span>
+            <span><strong id="statCookies">0</strong> cookies</span>
+            <span><strong id="statDarkPatterns">0</strong> dark patterns</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Signature Route Ledger: Promised vs. Observed -->
+      <div class="board ledger-board">
+        <div class="board-head">
+          <h2>Promise vs. Reality Route Ledger</h2>
+          <div class="export-actions">
+            <button type="button" id="exportMdBtn" class="chip">Export Markdown</button>
+            <button type="button" id="exportJsonBtn" class="chip">Export JSON</button>
+          </div>
+        </div>
+
+        <div class="ledger-table" role="table" aria-label="Promise versus Reality comparison">
+          <div class="ledger-row ledger-header" role="row">
+            <div role="columnheader">Status</div>
+            <div role="columnheader">Promised in Policy</div>
+            <div role="columnheader" class="col-route">Route</div>
+            <div role="columnheader">Observed in Code</div>
+          </div>
+          <div id="liesContainer" class="ledger-body"></div>
+        </div>
+      </div>
+
+      <!-- Supporting Evidence Columns -->
+      <div class="evidence-grid">
+        <section class="board">
+          <div class="board-head">
+            <h2>Active Trackers &amp; Fingerprinting</h2>
+          </div>
+          <div id="trackersContainer" class="evidence-list"></div>
+        </section>
+
+        <section class="board">
+          <div class="board-head">
+            <h2>Dark Patterns &amp; Fine-Print Loopholes</h2>
+          </div>
+          <div id="darkPatternsContainer" class="evidence-list"></div>
+        </section>
+      </div>
+
+      <!-- Optional AI Deep Audit -->
+      <section id="llmPanel" class="board hidden">
+        <div class="board-head">
+          <h2>AI Deep Legal Audit</h2>
+        </div>
+        <div id="llmContainer" class="evidence-list"></div>
+      </section>
+    </section>
+
+    <!-- Recent Audits -->
+    <section id="historyPanel" class="board history-board hidden">
+      <div class="board-head">
+        <h2>Recent Audits</h2>
+      </div>
+      <div id="historyList" class="demo-strip"></div>
+    </section>
+  </main>
+
+  <!-- Optional AI Config Modal -->
+  <div id="aiModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+    <div class="modal-card">
+      <h2 id="aiModalTitle">Optional AI Deep Audit Settings</h2>
+      <p class="muted">Offline deterministic rules always run first. Add an API key or local Ollama endpoint for extra legal contradiction checks.</p>
+
+      <label for="llmProvider">Provider</label>
+      <select id="llmProvider">
+        <option value="">Disabled (100% Offline Rule Engine)</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="openai">OpenAI / Compatible</option>
+        <option value="ollama">Local Ollama</option>
+      </select>
+
+      <label for="llmApiKey">API Key (not required for Ollama)</label>
+      <input id="llmApiKey" type="password" placeholder="sk-... or AIza..." />
+
+      <label for="llmModel">Model (optional)</label>
+      <input id="llmModel" type="text" placeholder="gemini-2.5-flash / gpt-4o-mini / llama3.1" />
+
+      <label for="llmBaseUrl">Base URL (optional, for Ollama/custom)</label>
+      <input id="llmBaseUrl" type="text" placeholder="http://localhost:11434" />
+
+      <div class="modal-actions">
+        <button id="closeAiModalBtn" type="button" class="btn-secondary">Cancel</button>
+        <button id="saveAiBtn" type="button" class="btn-primary">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
